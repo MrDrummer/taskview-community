@@ -63,6 +63,8 @@ export type UiSettings = {
   firstDayOfWeek?: FirstDayOfWeek
   defaultProjectId?: number
   recentProjectIds?: number[]
+  /** Private ordering of tasks in the global inbox. */
+  inboxTaskOrder?: number[]
   defaultView?: DefaultView
   calendarDragStep?: CalendarDragStep
   taskSortBy?: TaskSortBy

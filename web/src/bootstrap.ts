@@ -62,6 +62,11 @@ function buildRoutes(extensions: TvWebExtension[]): RouteRecordRaw[] {
       beforeEnter: [authenticated],
       children: [
         {
+          path: 'inbox',
+          name: 'inbox',
+          component: () => import('./pages/user/inbox.vue'),
+        },
+        {
           path: ':projectId/dashboard',
           name: 'project-dashboard',
           component: () => import('./pages/user/dashboard.vue'),

@@ -162,7 +162,7 @@
 
       <!-- Edit -->
       <UButton
-        v-if="canEditGoal"
+        v-if="canEditGoal && !selectedProject?.isInbox"
         :label="t('contextMenu.edit')"
         icon="i-lucide-pencil"
         variant="ghost"
@@ -183,7 +183,7 @@
       />
 
       <!-- Archive/Restore -->
-      <template v-if="canEditGoal"> 
+      <template v-if="canEditGoal && !selectedProject?.isInbox">
         <UButton
           v-if="!isArchive"
           :label="t('contextMenu.moveToArchive')"
@@ -210,7 +210,7 @@
 
       <!-- Delete -->
       <UButton
-        v-if="canDeleteGoal"
+        v-if="canDeleteGoal && !selectedProject?.isInbox"
         :label="t('contextMenu.delete')"
         icon="i-lucide-trash-2"
         variant="ghost"

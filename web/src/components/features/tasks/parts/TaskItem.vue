@@ -197,6 +197,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { isTaskDeadlinePassed, type Task } from 'taskview-api'
 import { useGoalsStore } from '@/stores/goals.store'
+import { useOrganizationStore } from '@/stores/organization.store'
 import { useGoalListsStore } from '@/stores/goal-lists.store'
 import { useBaseScreenStore } from '@/stores/base-screen.store'
 import { useCollaborationStore } from '@/stores/collaboration.store'
@@ -219,6 +220,7 @@ const props = defineProps<{
   /** bulk mode: a click selects the task instead of opening it */
   selectable?: boolean
   selected?: boolean
+  showOrganization?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -227,8 +229,9 @@ const emit = defineEmits<{
   select: [task: Task]
 }>()
 const goalsStore = useGoalsStore()
+const orgStore = useOrganizationStore()
 const canEditTaskStatus = computed(() => {
-  const goal = goalsStore.goalMap.get(props.task.goalId)
+  const goal = goalsStore.anyGoalMap.get(props.task.goalId)
   return !!goal?.permissions[AllGoalPermissions.TASK_CAN_EDIT_STATUS]
 })
 const { openTask } = useTaskDetailPanel()
@@ -291,10 +294,15 @@ const priorityColor = computed(() => {
 })
 
 const projectName = computed(() => {
-  return goalsStore.goalMap.get(props.task.goalId)?.name || ''
+  const project = goalsStore.anyGoalMap.get(props.task.goalId)
+  if (!project) return ''
+  const organization = props.showOrganization
+    ? orgStore.organizations.find((org) => org.id === project.organizationId)?.name
+    : undefined
+  return organization ? `${organization} · ${project.name}` : project.name
 })
 
-const projectBadgeColor = computed(() => projectColor(goalsStore.goalMap.get(props.task.goalId)))
+const projectBadgeColor = computed(() => projectColor(goalsStore.anyGoalMap.get(props.task.goalId)))
 
 const listName = computed(() => {
   if (!props.task.goalListId) return ''

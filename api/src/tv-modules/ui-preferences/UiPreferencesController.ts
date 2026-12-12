@@ -6,7 +6,8 @@ import { MarkProjectUsedArkType, UiPreferencesArkType } from './types'
 export class UiPreferencesController {
   get = async (req: Request, res: Response) => {
     const prefs = await req.appUser.uiPreferencesManager.get().catch(logError)
-    return res.tvJson(prefs ?? {})
+    if (!prefs) return res.status(500).end()
+    return res.tvJson(prefs)
   }
 
   update = async (req: Request, res: Response) => {

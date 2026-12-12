@@ -11,9 +11,9 @@ export class UiPreferencesManager {
     this.repository = new UiPreferencesRepository()
   }
 
-  async get(): Promise<UiPreferences> {
+  async get(): Promise<UiPreferences | null> {
     const userId = this.user.getUserData()?.id
-    if (!userId) return {}
+    if (!userId) return null
     return this.repository.getForUser(userId)
   }
 

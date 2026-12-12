@@ -16,7 +16,7 @@ import type {
 /**
  * Being invited into a project of someone else's personal workspace makes you a member of
  * that workspace, so the workspace list holds several personal workspaces and a shared Inbox
- * may be among your projects. The sidebar Inbox must still be your own one.
+ * may be among your projects. The sidebar Inbox is the user's global task view.
  */
 const API_URL = E2E_API_URL
 const ALL_TASKS_LIST_ID = -1401
@@ -121,20 +121,20 @@ test.describe('Sidebar Inbox', () => {
     await loginAsOwner(page)
   })
 
-  test('opens your own Inbox from your personal workspace', async ({ page }) => {
+  test('opens the global inbox from your personal workspace', async ({ page }) => {
     await openWorkspace({ page, slug: me.personalOrgSlug })
 
     await sidebarInboxLink(page).click()
 
-    await expect(page).toHaveURL(`/${me.personalOrgSlug}/${me.inboxId}/${ALL_TASKS_LIST_ID}`)
+    await expect(page).toHaveURL(`/${me.personalOrgSlug}/inbox`)
   })
 
-  test('opens your own Inbox from a colleague\'s personal workspace that shares their Inbox', async ({ page }) => {
+  test('opens the global inbox from a colleague\'s workspace', async ({ page }) => {
     await openWorkspace({ page, slug: colleague.personalOrgSlug })
 
     await sidebarInboxLink(page).click()
 
-    await expect(page).toHaveURL(`/${me.personalOrgSlug}/${me.inboxId}/${ALL_TASKS_LIST_ID}`)
+    await expect(page).toHaveURL(`/${colleague.personalOrgSlug}/inbox`)
   })
 
   test('lists a colleague\'s shared Inbox as an ordinary project of their workspace', async ({ page }) => {
@@ -146,10 +146,11 @@ test.describe('Sidebar Inbox', () => {
     await expect(page).toHaveURL(`/${colleague.personalOrgSlug}/${colleague.inboxId}/${ALL_TASKS_LIST_ID}`)
   })
 
-  test('keeps your own Inbox out of the project list', async ({ page }) => {
+  test('lists your own Inbox as a project', async ({ page }) => {
     await openWorkspace({ page, slug: me.personalOrgSlug })
     await openProjectPicker(page)
 
-    await expect(page.getByTestId('project-option-Inbox')).toHaveCount(0)
+    await page.getByTestId('project-option-Inbox').click()
+    await expect(page).toHaveURL(`/${me.personalOrgSlug}/${me.inboxId}/${ALL_TASKS_LIST_ID}`)
   })
 })

@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 import { UI_SETTINGS_KEY, type UiPreferences, type UiPreferencesItem, type UiSettings } from 'taskview-api'
 import { $tvApi } from '@/plugins/axios'
+import { useUserStore } from '@/stores/user.store'
 
 const SAVE_DEBOUNCE_MS = 250
 
@@ -14,6 +15,7 @@ export const useUiPreferencesStore = defineStore('uiPreferences', () => {
   const loaded = ref(false)
   const loading = ref(false)
   const saving = ref(false)
+  const user = useUserStore()
 
   function split(blob: UiPreferences): { sections: Sections; settings: UiSettings } {
     const { [UI_SETTINGS_KEY]: settingsEntry, ...sections } = blob
@@ -24,23 +26,33 @@ export const useUiPreferencesStore = defineStore('uiPreferences', () => {
   }
 
   let pending: Promise<void> | null = null
+  let accountRevision = 0
 
-  async function load() {
+  watch(() => user.payloadData?.id, () => {
+    accountRevision++
+    pending = null
+  }, { flush: 'sync' })
+
+  async function load(account: number) {
     loading.value = true
     try {
       const result = await $tvApi.uiPreferences.fetch()
-      const { sections, settings: s } = split(result ?? {})
+      if (account !== accountRevision) return
+      if (!result) throw new Error('Failed to load UI preferences')
+      const { sections, settings: s } = split(result)
       prefs.value = sections
       settings.value = s
       loaded.value = true
     } finally {
-      loading.value = false
-      pending = null
+      if (account === accountRevision) {
+        loading.value = false
+        pending = null
+      }
     }
   }
 
   function fetch(): Promise<void> {
-    pending ??= load()
+    pending ??= load(accountRevision)
     return pending
   }
 
@@ -52,7 +64,8 @@ export const useUiPreferencesStore = defineStore('uiPreferences', () => {
   let revision = 0
   let saveChain: Promise<void> = Promise.resolve()
 
-  async function save() {
+  async function save(account: number) {
+    if (account !== accountRevision) return
     saving.value = true
     const sentRevision = revision
     try {
@@ -61,25 +74,27 @@ export const useUiPreferencesStore = defineStore('uiPreferences', () => {
         payload[UI_SETTINGS_KEY] = settings.value
       }
       const result = await $tvApi.uiPreferences.update(payload)
-      if (result && sentRevision === revision) {
+      if (account !== accountRevision) return
+      if (!result) throw new Error('Failed to save UI preferences')
+      if (sentRevision === revision) {
         const { sections, settings: s } = split(result)
         prefs.value = sections
         settings.value = s
       }
     } finally {
-      saving.value = false
+      if (account === accountRevision) saving.value = false
     }
   }
 
-  const flush = useDebounceFn(() => {
-    saveChain = saveChain.then(save, save)
+  const flush = useDebounceFn((account: number) => {
+    saveChain = saveChain.then(() => save(account), () => save(account))
     return saveChain
   }, SAVE_DEBOUNCE_MS)
 
   function setSection(section: string, items: UiPreferencesItem[]) {
     prefs.value = { ...prefs.value, [section]: items }
     revision++
-    flush()
+    flush(accountRevision)
   }
 
   function getSection(section: string): UiPreferencesItem[] {
@@ -89,7 +104,15 @@ export const useUiPreferencesStore = defineStore('uiPreferences', () => {
   function setSetting<K extends keyof UiSettings>(key: K, value: UiSettings[K]) {
     settings.value = { ...settings.value, [key]: value }
     revision++
-    flush()
+    flush(accountRevision)
+  }
+
+  async function saveSetting<K extends keyof UiSettings>(key: K, value: UiSettings[K]) {
+    settings.value = { ...settings.value, [key]: value }
+    revision++
+    const account = accountRevision
+    saveChain = saveChain.then(() => save(account), () => save(account))
+    await saveChain
   }
 
   function patchSettings(patch: Partial<UiSettings>) {
@@ -99,10 +122,11 @@ export const useUiPreferencesStore = defineStore('uiPreferences', () => {
     }
     settings.value = next
     revision++
-    flush()
+    flush(accountRevision)
   }
 
   async function markProjectUsed(projectId: number) {
+    const account = accountRevision
     const current = settings.value.recentProjectIds ?? []
     if (current[0] === projectId) return
     settings.value = {
@@ -110,7 +134,7 @@ export const useUiPreferencesStore = defineStore('uiPreferences', () => {
       recentProjectIds: [projectId, ...current.filter((id) => id !== projectId)],
     }
     const recentProjectIds = await $tvApi.uiPreferences.markProjectUsed(projectId)
-    if (recentProjectIds) settings.value = { ...settings.value, recentProjectIds }
+    if (account === accountRevision && recentProjectIds) settings.value = { ...settings.value, recentProjectIds }
   }
 
   return {
@@ -124,6 +148,7 @@ export const useUiPreferencesStore = defineStore('uiPreferences', () => {
     setSection,
     getSection,
     setSetting,
+    saveSetting,
     patchSettings,
     markProjectUsed,
   }

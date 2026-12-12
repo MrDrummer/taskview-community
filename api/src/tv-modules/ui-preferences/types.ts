@@ -55,6 +55,10 @@ const recentProjectIdsArkType = type('(number.integer >= 1)[]').narrow((ids, ctx
   return true
 })
 
+const inboxTaskOrderArkType = type('(number.integer >= 1)[]').narrow((ids, ctx) =>
+  new Set(ids).size === ids.length ? true : ctx.mustBe('unique task ids'),
+)
+
 const hexColorArkType = type(/^#[0-9a-fA-F]{6}$/)
 
 const CustomThemePaletteArkType = type({
@@ -110,6 +114,7 @@ export const UiSettingsArkType = type({
   'firstDayOfWeek?': firstDayOfWeekArkType,
   'defaultProjectId?': 'number.integer >= 1',
   'recentProjectIds?': recentProjectIdsArkType,
+  'inboxTaskOrder?': inboxTaskOrderArkType,
   'defaultView?': "'tasks' | 'kanban' | 'graph' | 'sprints' | 'calendar' | 'dashboard'",
   'calendarDragStep?': '5 | 10 | 15 | 30 | 60',
   'taskSortBy?': "'date' | 'priority'",

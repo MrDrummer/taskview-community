@@ -11,18 +11,19 @@ export class UiPreferencesRepository {
     this.db = Database.getInstance()
   }
 
-  async getForUser(userId: number): Promise<UiPreferences> {
+  async getForUser(userId: number): Promise<UiPreferences | null> {
     const result = await callWithCatch(() =>
       this.db.dbDrizzle
         .select({ prefs: UiPreferencesSchema.prefs })
         .from(UiPreferencesSchema)
         .where(eq(UiPreferencesSchema.userId, userId)),
     )
-    if (!result || result.length === 0) return {}
+    if (!result) return null
+    if (result.length === 0) return {}
     return (result[0].prefs ?? {}) as UiPreferences
   }
 
-  async upsert(args: UpdateUiPreferencesArgs): Promise<UiPreferences> {
+  async upsert(args: UpdateUiPreferencesArgs): Promise<UiPreferences | null> {
     const { userId, prefs } = args
     const result = await callWithCatch(() =>
       this.db.dbDrizzle
@@ -34,7 +35,7 @@ export class UiPreferencesRepository {
         })
         .returning({ prefs: UiPreferencesSchema.prefs }),
     )
-    if (!result || result.length === 0) return prefs
+    if (!result || result.length === 0) return null
     return (result[0].prefs ?? {}) as UiPreferences
   }
 

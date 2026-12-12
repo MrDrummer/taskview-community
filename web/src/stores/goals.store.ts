@@ -15,7 +15,6 @@ export const useGoalsStore = defineStore('goals', {
     loading: false,
     selectedItemId: -1,
     goals: [],
-    personalInbox: null,
     allGoals: [],
   }),
   getters: {
@@ -45,15 +44,6 @@ export const useGoalsStore = defineStore('goals', {
     },
   },
   actions: {
-    async fetchPersonalInbox(): Promise<void> {
-      const orgStore = useOrganizationStore()
-      const personal = orgStore.personalOrg
-      if (!personal || this.personalInbox?.organizationId === personal.id) return
-
-      const goals = await $tvApi.goals.fetchGoals(personal.id)
-      this.personalInbox = goals?.find((goal) => goal.isInbox && goal.organizationId === personal.id) ?? null
-    },
-
     async fetchGoals(): Promise<void> {
       if (this.loading) return
       this.loading = true
@@ -83,8 +73,9 @@ export const useGoalsStore = defineStore('goals', {
     async fetchAllGoals(): Promise<void> {
       const request = ++latestAllGoalsRequest
       const changesBefore = localChanges
+      const userId = useUserStore().payloadData?.id
       const result = await $tvApi.goals.fetchGoals()
-      if (request !== latestAllGoalsRequest || !result) return
+      if (request !== latestAllGoalsRequest || userId !== useUserStore().payloadData?.id || !result) return
       if (localChanges !== changesBefore) return this.fetchAllGoals()
       this.allGoals = result
     },

@@ -214,6 +214,18 @@ describe('UI preferences: remembered task sort', () => {
       ...original,
       [UI_SETTINGS_KEY]: { ...settingsOf(original), recentProjectIds: [12, 3, 7] },
     })
+
+    it('stores an inbox order only for the current user', async () => {
+      const other = (await initApi()).$tvApi
+      const otherBefore = await other.uiPreferences.fetch()
+      const saved = await api.uiPreferences.update({
+        ...original,
+        [UI_SETTINGS_KEY]: { ...settingsOf(original), inboxTaskOrder: [41, 12, 73] },
+      })
+      expect(settingsOf(saved).inboxTaskOrder).toEqual([41, 12, 73])
+      expect(settingsOf(await api.uiPreferences.fetch()).inboxTaskOrder).toEqual([41, 12, 73])
+      expect(await other.uiPreferences.fetch()).toEqual(otherBefore)
+    })
     expect(settingsOf(saved).recentProjectIds).toEqual([12, 3, 7])
     expect(settingsOf(await api.uiPreferences.fetch()).recentProjectIds).toEqual([12, 3, 7])
   })

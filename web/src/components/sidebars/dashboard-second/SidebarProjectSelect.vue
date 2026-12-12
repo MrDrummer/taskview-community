@@ -206,8 +206,8 @@ const isEditOpen = ref(false)
 const isDeleteOpen = ref(false)
 
 const currentProjectId = computed(() => Number(route.params.projectId) || null)
-const activeProjects = computed(() => sortByRecent(goals.value.filter(p => p.archive === 0 && !isOwnInbox(p))))
-const archivedProjects = computed(() => goals.value.filter(p => p.archive === 1 && !isOwnInbox(p)))
+const activeProjects = computed(() => sortByRecent(goals.value.filter(p => p.archive === 0)))
+const archivedProjects = computed(() => goals.value.filter(p => p.archive === 1))
 const currentProject = computed<Project | null>(() =>
   currentProjectId.value ? goalsStore.goalMap.get(currentProjectId.value) ?? null : null,
 )
