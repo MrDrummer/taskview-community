@@ -7,6 +7,7 @@
         </template>
         <template #right>
           <UButton
+            v-if="view !== 'dashboard'"
             icon="i-lucide-refresh-cw"
             color="neutral"
             variant="ghost"
@@ -24,27 +25,44 @@
               icon="i-lucide-list"
               data-testid="inbox-view-list"
               :aria-label="t('inbox.list')"
-              :color="view === 'list' ? 'primary' : 'neutral'"
-              @click="view = 'list'"
+              :color="view === 'tasks' ? 'primary' : 'neutral'"
+              :to="{ name: 'inbox', params: { inboxView: 'tasks' } }"
+            />
+            <UButton
+              icon="i-lucide-layout-dashboard"
+              data-testid="inbox-view-dashboard"
+              :aria-label="t('contextMenu.dashboard')"
+              :color="view === 'dashboard' ? 'primary' : 'neutral'"
+              :to="{ name: 'inbox', params: { inboxView: 'dashboard' } }"
             />
             <UButton
               icon="i-lucide-kanban"
               data-testid="inbox-view-kanban"
               :aria-label="t('kanban.title')"
               :color="view === 'kanban' ? 'primary' : 'neutral'"
-              @click="view = 'kanban'"
+              :to="{ name: 'inbox', params: { inboxView: 'kanban' } }"
             />
             <UButton
               icon="i-lucide-calendar"
               data-testid="inbox-view-calendar"
               :aria-label="t('calendar.title')"
               :color="view === 'calendar' ? 'primary' : 'neutral'"
-              @click="view = 'calendar'"
+              :to="{ name: 'inbox', params: { inboxView: 'calendar' } }"
+            />
+            <UButton
+              icon="i-lucide-git-graph"
+              data-testid="inbox-view-graph"
+              :aria-label="t('graph.title')"
+              :color="view === 'graph' ? 'primary' : 'neutral'"
+              :to="{ name: 'inbox', params: { inboxView: 'graph' } }"
             />
           </UFieldGroup>
         </template>
       </UDashboardNavbar>
-      <div class="flex flex-wrap items-center gap-3 border-b border-default p-3">
+      <div
+        v-if="view !== 'dashboard'"
+        class="flex flex-wrap items-center gap-3 border-b border-default p-3"
+      >
         <UInput
           v-model="search"
           icon="i-lucide-search"
@@ -105,7 +123,7 @@
       </div>
       <template v-else>
         <div
-          v-if="view === 'list'"
+          v-if="view === 'tasks'"
           class="h-full overflow-y-auto"
         >
           <p
@@ -166,16 +184,14 @@
             </template>
           </draggable>
         </div>
-        <InboxKanban
+        <KanbanBoard
           v-else-if="view === 'kanban'"
-          :tasks="shownTasks"
-          :statuses="statuses"
-          :disabled="saving || sort !== 'manual'"
+          :inbox="{ tasks: shownTasks, statuses, disabled: saving || sort !== 'manual' }"
           @toggle="toggleTask"
           @move="onBoardMove"
         />
         <TaskCalendar
-          v-else
+          v-else-if="view === 'calendar'"
           :tasks="shownTasks"
           :loading="loading"
           :can-create="false"
@@ -186,6 +202,15 @@
           :can-complete-task="canComplete"
           :save-complete="saveComplete"
           :task-project="taskProject"
+        />
+        <MainDashboard
+          v-else-if="view === 'dashboard'"
+          all-organizations
+        />
+        <InboxGraph
+          v-else
+          :tasks="shownTasks"
+          @toggle="toggleTask"
         />
       </template>
     </template>
@@ -227,12 +252,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import draggable from 'vuedraggable'
 import type { Task, TaskArgUpdate } from 'taskview-api'
 import type { TaskCompleteArgs } from '@/components/features/calendar/TaskCalendar.types'
 import TvCollapseSidebarDesktop from '@/components/features/base/TvCollapseSidebarDesktop.vue'
 import TaskCalendar from '@/components/features/calendar/TaskCalendar.vue'
-import InboxKanban from '@/components/features/inbox/InboxKanban.vue'
+import InboxGraph from '@/components/features/inbox/InboxGraph.vue'
+import KanbanBoard from '@/components/features/kanban/KanbanBoard.vue'
+import MainDashboard from '@/components/features/main/screen-main/dashboard/MainDashboard.vue'
 import MainScreenAddTaskDialog from '@/components/features/main/screen-main/parts/MainScreenAddTaskDialog.vue'
 import TaskItem from '@/components/features/tasks/parts/TaskItem.vue'
 import TvTaskDetailOverlay from '@/components/features/tasks/TvTaskDetailOverlay.vue'
@@ -248,12 +276,13 @@ type Move = { taskId: number; name: string; project: string; beforeId: number | 
 type ListDragEnd = { item: HTMLElement; newIndex?: number }
 
 const { t } = useI18n()
+const route = useRoute()
 const toast = useToast()
 const goals = useGoalsStore()
 const organizations = useOrganizationStore()
 const { tasks, statuses, myAssigneeIds, orderedTasks, loading, saving, error, load, moveInPersonalOrder, updateTask } = useGlobalInbox()
 const { isOpen } = useTaskDetailPanel()
-const view = ref<'list' | 'kanban' | 'calendar'>('list')
+const view = computed(() => String(route.params.inboxView || 'tasks'))
 const sort = ref<'manual' | 'date' | 'priority'>('manual')
 const search = ref('')
 const assignedToMe = ref(false)

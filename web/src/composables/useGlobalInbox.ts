@@ -4,6 +4,7 @@ import { $tvApi } from '@/plugins/axios'
 import { useGoalsStore } from '@/stores/goals.store'
 import { useUiPreferencesStore } from '@/stores/uiPreferences.store'
 import { useUserStore } from '@/stores/user.store'
+import { useTagsStore } from '@/stores/tag.store'
 import { goalHasPermission } from '@/composables/useGoalPermissions'
 import { moveInboxTask } from '@/helpers/inboxOrder'
 
@@ -35,6 +36,7 @@ export function useGlobalInbox() {
   const goals = useGoalsStore()
   const preferences = useUiPreferencesStore()
   const user = useUserStore()
+  const tags = useTagsStore()
   const tasks = ref<Task[]>([])
   const statuses = ref<KanbanColumnItem[]>([])
   const collaborators = ref<CollaborationResponseFetchAllUsers[]>([])
@@ -61,8 +63,13 @@ export function useGlobalInbox() {
     loading.value = true
     error.value = false
     try {
-      await Promise.all([goals.fetchAllGoals(), preferences.loaded ? Promise.resolve() : preferences.fetch()])
+      const [, , tagsLoaded] = await Promise.all([
+        goals.fetchAllGoals(),
+        preferences.loaded ? Promise.resolve() : preferences.fetch(),
+        tags.fetchAllTags(),
+      ])
       if (current !== request || userId !== user.payloadData?.id) return
+      if (!tagsLoaded) throw new Error('Failed to load inbox tags')
       const projects = [...goals.anyGoalMap.values()].filter((goal) => goalHasPermission(goal, 'COMPONENT_CAN_WATCH_CONTENT'))
       const [projectData, users] = await Promise.all([
         fetchProjectTasks(projects),

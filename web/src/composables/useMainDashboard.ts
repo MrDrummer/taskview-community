@@ -14,14 +14,14 @@ import type { ProjectDashboardModel } from '@/types/project-dashboard.types'
 const DEFAULT_WEEK_START = 1
 const DAY_CHECK_INTERVAL_MS = 60_000
 
-export function useMainDashboard() {
+export function useMainDashboard(allOrganizations: () => boolean = () => false) {
   const store = useMainDashboardStore()
   const goalsStore = useGoalsStore()
   const organizationStore = useOrganizationStore()
   const preferredWeekStart = useWeekStart()
 
   const weekStart = computed(() => preferredWeekStart.value ?? DEFAULT_WEEK_START)
-  const organizationId = computed(() => organizationStore.currentOrg?.id ?? null)
+  const organizationId = computed(() => allOrganizations() ? null : organizationStore.currentOrg?.id ?? null)
 
   function load() {
     const now = new Date()
@@ -48,7 +48,7 @@ export function useMainDashboard() {
   })
 
   const projects = computed<MainDashboardProjectRow[]>(() => (store.data?.projects ?? []).flatMap((project) => {
-    const goal = goalsStore.goalMap.get(project.goalId)
+    const goal = (allOrganizations() ? goalsStore.anyGoalMap : goalsStore.goalMap).get(project.goalId)
     if (!goal || !project.total) return []
     return [{
       goalId: project.goalId,

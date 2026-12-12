@@ -23,11 +23,15 @@
       <SidebarInboxLink class="flex-1" />
       <SidebarDefaultProjectLink />
     </div>
-    <SidebarWorkspaceLinks />
+    <SidebarWorkspaceLinks v-if="!isInbox" />
 
     <USeparator />
 
-    <ProjectsSidebar />
+    <template v-if="isInbox">
+      <SidebarTools />
+      <SidebarOrgSelect />
+    </template>
+    <ProjectsSidebar v-else />
 
     <template #footer="{ collapsed }">
       <UserMenu :collapsed="collapsed" />
@@ -37,6 +41,8 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { useDashboard } from '@/composables/useDashboard'
 import TvGoalLikeItem from '@/components/features/base/TvGoalLikeItem.vue'
 import ProjectsSidebar from '@/components/features/projects/ProjectsSidebar.vue'
@@ -46,7 +52,11 @@ import SidebarWorkspaceLinks from '@/components/sidebars/SidebarWorkspaceLinks.v
 import NotificationBell from '@/components/NotificationBell.vue'
 import ActiveTimerIndicator from '@/components/ActiveTimerIndicator.vue'
 import UserMenu from '@/components/UserMenu.vue'
+import SidebarTools from './dashboard-second/SidebarTools.vue'
+import SidebarOrgSelect from './dashboard-second/SidebarOrgSelect.vue'
 
 const { t } = useI18n()
+const route = useRoute()
+const isInbox = computed(() => route.name === 'inbox')
 const { isSidebarOpen, isSidebarCollapsed } = useDashboard()
 </script>

@@ -10,7 +10,7 @@
         :key="project.goalId"
       >
         <UButton
-          :to="{ name: 'project-dashboard', params: { projectId: project.goalId } }"
+          :to="projectLink(project.goalId)"
           color="neutral"
           variant="ghost"
           class="-mx-2 flex min-h-9 w-[calc(100%+1rem)] items-center gap-2.5 px-2 text-left font-normal"
@@ -44,6 +44,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ProjectDashboardCard from '@/components/features/project-dashboard/parts/ProjectDashboardCard.vue'
 import type { MainDashboardProjectRow } from '@/types/main-dashboard.types'
+import { useGoalsStore } from '@/stores/goals.store'
+import { useOrganizationStore } from '@/stores/organization.store'
 
 const MAX_PROJECTS = 8
 
@@ -53,6 +55,14 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const goals = useGoalsStore()
+const organizations = useOrganizationStore()
 
 const shown = computed(() => props.projects.slice(0, MAX_PROJECTS))
+
+function projectLink(projectId: number) {
+  const goal = goals.anyGoalMap.get(projectId)
+  const org = organizations.organizations.find((item) => item.id === goal?.organizationId)
+  return { name: 'project-dashboard', params: { projectId, orgSlug: org?.slug ?? organizations.currentOrgSlug } }
+}
 </script>

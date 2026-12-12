@@ -101,6 +101,7 @@ export default {
     moveUp: 'Mover tarefa para cima',
     moveDown: 'Mover tarefa para baixo',
     statusUnavailable: 'Status indisponível',
+    graphReadOnly: 'O grafo da caixa de entrada é somente leitura e mostra projetos cujo grafo você pode ver.',
     loadFailed: 'Não foi possível carregar as tarefas da caixa de entrada.',
     saveFailed: 'Não foi possível salvar a alteração.',
     moveNotAllowed: 'Você não pode mover esta tarefa para essa coluna.',

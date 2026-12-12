@@ -1,6 +1,6 @@
 <template>
   <UCollapsible
-    v-if="currentProject"
+    v-if="currentProject || isInbox"
     v-model:open="open"
     class="flex flex-col gap-1 group"
     :ui="{ content: 'p-0' }"
@@ -56,6 +56,7 @@ type Tool = {
 const { t } = useI18n()
 const route = useRoute()
 const goalsStore = useGoalsStore()
+const isInbox = computed(() => route.name === 'inbox')
 
 const open = ref(true)
 
@@ -77,6 +78,19 @@ const {
 } = useGoalPermissionsFor(currentProject)
 
 const tools = computed<Tool[]>(() => {
+  if (isInbox.value) {
+    return [
+      { key: 'tasks', label: t('msg.tasks'), icon: 'i-lucide-list-checks' },
+      { key: 'dashboard', label: t('contextMenu.dashboard'), icon: 'i-lucide-layout-dashboard' },
+      { key: 'kanban', label: t('contextMenu.kanban'), icon: 'i-lucide-kanban' },
+      { key: 'calendar', label: t('contextMenu.calendar'), icon: 'i-lucide-calendar-days' },
+      { key: 'graph', label: t('contextMenu.graph'), icon: 'i-lucide-git-graph' },
+    ].map((tool) => ({
+      ...tool,
+      to: { name: 'inbox', params: { inboxView: tool.key } },
+      active: () => (route.params.inboxView || 'tasks') === tool.key,
+    }))
+  }
   const id = projectId.value
   if (!id) return []
 

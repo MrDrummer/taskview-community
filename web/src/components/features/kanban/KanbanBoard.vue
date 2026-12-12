@@ -1,14 +1,25 @@
 <template>
   <div
-    v-if="canViewKanban"
+    v-if="inbox || canViewKanban"
     ref="kanbanContainer"
-    class="flex gap-2 h-full"
+    class="flex gap-2 h-full overflow-x-auto"
     @pointermove="handlePointerMove"
     @pointerleave="boardStopScrolling"
     @pointerdown="pointerDownHandler"
     @touchend="boardStopScrolling"
   >
+    <InboxKanban
+      v-if="inbox"
+      :tasks="inbox.tasks"
+      :statuses="inbox.statuses"
+      :disabled="inbox.disabled"
+      @toggle="emit('toggle', $event)"
+      @move="emit('move', ...$event)"
+      @clone="onClone"
+      @drag-end="onInboxDragEnd"
+    />
     <TransitionGroup
+      v-else
       tag="div"
       class="contents"
       move-class="motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out"
@@ -78,24 +89,34 @@
       </div>
     </TransitionGroup>
 
-    <KanbanAddStatus :goal-id="kanbanStore.goalId" />
+    <KanbanAddStatus
+      v-if="!inbox"
+      :goal-id="kanbanStore.goalId"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import draggable from 'vuedraggable'
-import type { Task } from 'taskview-api'
+import type { KanbanColumnItem, Task } from 'taskview-api'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import KanbanAddStatus from '@/components/features/kanban/parts/KanbanAddStatus.vue'
 import KanbanAddTask from '@/components/features/kanban/parts/KanbanAddTask.vue'
 import KanbanTitleMenu from '@/components/features/kanban/parts/KanbanTitleMenu.vue'
 import TaskItem from '@/components/features/tasks/parts/TaskItem.vue'
+import InboxKanban from '@/components/features/inbox/InboxKanban.vue'
 import { useKanbanStore } from '@/stores/kanban.store'
 import { useTasksStore } from '@/stores/tasks.store'
 import { useGoalPermissions } from '@/composables/useGoalPermissions'
 import { DEFAULT_ID } from '@/types/app.types'
+
+const props = defineProps<{ inbox?: { tasks: Task[]; statuses: KanbanColumnItem[]; disabled: boolean } }>()
+const emit = defineEmits<{
+  toggle: [task: Task]
+  move: [taskId: number, from: string, to: string, beforeId: number | null, afterId: number | null]
+}>()
 
 const kanbanStore = useKanbanStore()
 const tasksStore = useTasksStore()
@@ -132,6 +153,7 @@ const initLoadTasksForEachColumn = async () => {
 }
 
 watch(goalId, (lGoalId) => {
+  if (props.inbox) return
   kanbanStore.statuses = []
   kanbanStore.tasksData = {}
   if (lGoalId) {
@@ -142,7 +164,7 @@ watch(goalId, (lGoalId) => {
 watch(
   () => kanbanStore.statuses,
   (statuses) => {
-    if (statuses.length > 0) {
+    if (!props.inbox && statuses.length > 0) {
       initLoadTasksForEachColumn()
     }
   },
@@ -211,6 +233,11 @@ const boardStopScrolling = () => {
     cancelAnimationFrame(boardAnimationFrameId)
     boardAnimationFrameId = null
   }
+}
+
+function onInboxDragEnd() {
+  cloneEl = null
+  boardStopScrolling()
 }
 
 const handlePointerMove = (event: MouseEvent) => {
@@ -313,7 +340,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  kanbanStore.$reset()
+  if (!props.inbox) kanbanStore.$reset()
   boardStopScrolling()
 })
 </script>

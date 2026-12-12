@@ -62,7 +62,7 @@ function buildRoutes(extensions: TvWebExtension[]): RouteRecordRaw[] {
       beforeEnter: [authenticated],
       children: [
         {
-          path: 'inbox',
+          path: 'inbox/:inboxView(tasks|dashboard|kanban|calendar|graph)?',
           name: 'inbox',
           component: () => import('./pages/user/inbox.vue'),
         },

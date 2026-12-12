@@ -291,7 +291,7 @@ async function handleSaveTag(data: { id?: number; name: string; color: string; g
 
     if (success) {
       const newTag = tagsStore.tags.find(
-        tag => tag.name.toLowerCase() === data.name.toLowerCase(),
+        tag => tag.goalId === data.goalId && tag.name.toLowerCase() === data.name.toLowerCase(),
       )
       if (newTag) {
         await tasksStore.toggleTagForTask({
@@ -312,7 +312,7 @@ async function handleQuickCreate(data: { name: string; color: string }) {
 
   if (success) {
     const newTag = tagsStore.tags.find(
-      tag => tag.name.toLowerCase() === data.name.toLowerCase(),
+      tag => tag.goalId === props.goalId && tag.name.toLowerCase() === data.name.toLowerCase(),
     )
     if (newTag) {
       await tasksStore.toggleTagForTask({

@@ -88,6 +88,7 @@ export default {
     moveUp: 'Subir tarea',
     moveDown: 'Bajar tarea',
     statusUnavailable: 'Estado no disponible',
+    graphReadOnly: 'El grafo de la bandeja es de solo lectura y muestra los proyectos cuyo grafo puedes ver.',
     loadFailed: 'No se pudieron cargar las tareas de la bandeja de entrada.',
     saveFailed: 'No se pudo guardar el cambio.',
     moveNotAllowed: 'No puedes mover esta tarea a esa columna.',

@@ -10,27 +10,38 @@
         variant="soft"
         size="xl"
         block
-        icon="i-lucide-building-2"
+        :icon="isInbox ? 'i-lucide-inbox' : 'i-lucide-building-2'"
         trailing-icon="i-lucide-chevron-down"
         :ui="{ base: 'rounded-xl', trailingIcon: 'ms-auto' }"
+        data-testid="workspace-select-trigger"
       >
         <span
           class="flex-1 text-left truncate"
-          :class="currentOrg ? '' : 'text-muted'"
+          :class="currentOrg || isInbox ? '' : 'text-muted'"
         >
-          {{ currentOrg?.name ?? t('organizations.title') }}
+          {{ isInbox ? t('projects.inbox') : (currentOrg?.name ?? t('organizations.title')) }}
         </span>
       </UButton>
 
       <template #content>
         <div class="p-1 flex flex-col gap-0.5 max-h-72 overflow-auto">
           <UButton
+            :label="t('projects.inbox')"
+            icon="i-lucide-inbox"
+            color="neutral"
+            :variant="isInbox ? 'soft' : 'ghost'"
+            block
+            class="justify-start"
+            data-testid="workspace-option-inbox"
+            @click="selectInbox"
+          />
+          <UButton
             v-for="org in organizations"
             :key="org.id"
             :label="org.name"
             icon="i-lucide-building-2"
             color="neutral"
-            :variant="org.id === currentOrg?.id ? 'soft' : 'ghost'"
+            :variant="!isInbox && org.id === currentOrg?.id ? 'soft' : 'ghost'"
             block
             class="justify-start"
             @click="selectOrg(org)"
@@ -50,7 +61,7 @@
     </UPopover>
 
     <div
-      v-if="currentOrg"
+      v-if="currentOrg && !isInbox"
       class="flex items-center justify-center gap-2 mb-3"
     >
       <UButton
@@ -95,8 +106,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import type { Organization } from 'taskview-api'
 import type { OrgDetailTab } from '@/components/features/organizations/types'
@@ -108,6 +120,9 @@ import OrgDetailModal from '@/components/features/organizations/parts/OrgDetailM
 import ExtensionOutlet from '@/components/ExtensionOutlet.vue'
 
 const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const isInbox = computed(() => route.name === 'inbox')
 const orgStore = useOrganizationStore()
 const { organizations, currentOrg } = storeToRefs(orgStore)
 const { switchOrg } = useOrgSwitcher()
@@ -126,7 +141,16 @@ function openDetail(tab: OrgDetailTab) {
 
 function selectOrg(org: Organization) {
   open.value = false
+  if (isInbox.value && org.id === currentOrg.value?.id) {
+    void router.push({ name: 'user', params: { orgSlug: org.slug } })
+    return
+  }
   switchOrg(org)
+}
+
+function selectInbox() {
+  open.value = false
+  void router.push({ name: 'inbox' })
 }
 
 function openCreate() {

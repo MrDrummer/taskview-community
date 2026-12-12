@@ -98,7 +98,8 @@ import ProjectDashboardWeeklyBars from '@/components/features/project-dashboard/
 import ProjectDashboardWorkload from '@/components/features/project-dashboard/parts/ProjectDashboardWorkload.vue'
 import MainDashboardProjects from './parts/MainDashboardProjects.vue'
 
+const props = defineProps<{ allOrganizations?: boolean }>()
 const { t } = useI18n()
-const { model, projects, loading, failed, reload } = useMainDashboard()
+const { model, projects, loading, failed, reload } = useMainDashboard(() => props.allOrganizations ?? false)
 const bucket = useMainDashboardBucket()
 </script>

@@ -28,16 +28,17 @@
 
       <USeparator />
 
-      <SidebarProjectSelect />
+      <SidebarProjectSelect v-if="!isInbox" />
       <SidebarTools />
       <ProjectAddInput
+        v-if="!isInbox"
         :placeholder="t('projects.createNew')"
         @add="handleAddProject"
       />
 
       <div class="flex-1" />
 
-      <SidebarWorkspaceLinks />
+      <SidebarWorkspaceLinks v-if="!isInbox" />
       <SidebarOrgSelect />
     </div>
 
@@ -50,6 +51,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
+import { computed } from 'vue'
 import { useDashboard } from '@/composables/useDashboard'
 import { useProjectRoute } from '@/composables/useProjectRoute'
 import { useGoalsStore } from '@/stores/goals.store'
@@ -69,6 +72,8 @@ import SidebarOrgSelect from './dashboard-second/SidebarOrgSelect.vue'
 
 const { t } = useI18n()
 const router = useRouter()
+const route = useRoute()
+const isInbox = computed(() => route.name === 'inbox')
 const { projectRoute } = useProjectRoute()
 const { isSidebarOpen, isSidebarCollapsed } = useDashboard()
 const goalsStore = useGoalsStore()

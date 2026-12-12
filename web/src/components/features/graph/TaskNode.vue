@@ -29,6 +29,7 @@
 
     <TaskItemCard
       :task="props.data.task"
+      :show-organization="props.data.showOrganization"
       class="w-full"
       @toggle="toggleComplete($event)"
     />
@@ -49,12 +50,18 @@ type TaskNodeProps = {
   label: string
   task: TaskItem
   direction?: 'LR' | 'TB'
+  showOrganization?: boolean
 }
 
 const props = defineProps<{ data: TaskNodeProps }>()
+const emit = defineEmits<{ toggle: [task: Task] }>()
 const tasksStore = useTasksStore()
 
 async function toggleComplete(task: Task) {
+  if (props.data.showOrganization) {
+    emit('toggle', task)
+    return
+  }
   await tasksStore.updateTaskCompleteStatus({
     id: task.id,
     complete: !task.complete,

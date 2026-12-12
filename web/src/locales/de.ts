@@ -88,6 +88,7 @@ export default {
     moveUp: 'Aufgabe nach oben',
     moveDown: 'Aufgabe nach unten',
     statusUnavailable: 'Status nicht verfügbar',
+    graphReadOnly: 'Der Posteingangsgraph ist schreibgeschützt und zeigt Projekte, deren Graph du sehen darfst.',
     loadFailed: 'Die Aufgaben im Posteingang konnten nicht geladen werden.',
     saveFailed: 'Die Änderung konnte nicht gespeichert werden.',
     moveNotAllowed: 'Diese Aufgabe kann nicht in diese Spalte verschoben werden.',

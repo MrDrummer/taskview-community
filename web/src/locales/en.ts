@@ -102,6 +102,7 @@ export default {
     moveUp: 'Move task up',
     moveDown: 'Move task down',
     statusUnavailable: 'Status unavailable',
+    graphReadOnly: 'The inbox graph is read-only and shows projects where you can view the graph.',
     loadFailed: 'Could not load all inbox tasks.',
     saveFailed: 'Could not save the change.',
     moveNotAllowed: 'You cannot move this task to that column.',

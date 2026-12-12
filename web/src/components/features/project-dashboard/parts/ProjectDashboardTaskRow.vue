@@ -67,7 +67,7 @@ const goalsStore = useGoalsStore()
 const { taskStatus } = useProjectDashboardTaskStatus()
 
 const status = computed(() => taskStatus({ item: props.item, dueToday: props.dueToday }))
-const project = computed(() => goalsStore.goalMap.get(props.item.goalId))
+const project = computed(() => goalsStore.anyGoalMap.get(props.item.goalId))
 const projectDotStyle = computed(() => {
   const color = projectColor(project.value)
   return color ? { backgroundColor: color } : undefined

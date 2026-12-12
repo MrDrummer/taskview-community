@@ -1,6 +1,6 @@
 <template>
   <VueFlow
-    v-if="canViewGraph"
+    v-if="canShowGraph"
     v-model:nodes="store.nodes"
     v-model:edges="store.edges"
     :min-zoom="-2"
@@ -11,14 +11,16 @@
     :pan-on-scroll="true"
     :default-edge-options="defaultEdgeOptions"
     :connection-mode="ConnectionMode.Loose"
-    :nodes-connectable="canManageGraph"
-    :nodes-draggable="canManageGraph"
+    :nodes-connectable="canEditGraph"
+    :nodes-draggable="canEditGraph"
+    v-bind="isInbox ? { deleteKeyCode: null } : {}"
     class="h-full w-full"
     :class="{ 'opacity-0': !layoutReady }"
     @connect-start="onConnectStart"
     @connect-end="onConnectEnd"
   >
     <AddNewTaskToGraph
+      v-if="!isInbox"
       v-model="addNewTaskToGraph"
       :goal-id="+projectId"
       :node-position="nodePosition"
@@ -30,12 +32,15 @@
     <Background />
 
     <template #node-task="taskNodeProps">
-      <TaskNode :data="{ ...taskNodeProps.data, direction: layoutDirection }" />
+      <TaskNode
+        :data="{ ...taskNodeProps.data, direction: layoutDirection, showOrganization: isInbox }"
+        @toggle="emit('toggle', $event)"
+      />
     </template>
 
     <!-- Selected Edge Panel -->
     <div
-      v-if="selectedEdge"
+      v-if="selectedEdge && canEditGraph"
       class="w-80 max-w-[calc(100%-16px)] absolute bottom-0 left-1/2 -translate-x-1/2 mb-3 z-50 p-3 rounded-lg bg-elevated shadow-lg"
     >
       <p class="text-sm text-muted mb-3">
@@ -68,7 +73,7 @@
         @click="layoutGraph('TB')"
       />
       <UButton
-        v-if="canManageGraph"
+        v-if="canEditGraph"
         icon="i-lucide-plus"
         @click="addNewTaskToGraph = true"
       />
@@ -90,9 +95,10 @@ import {
   VueFlow,
   type XYPosition,
 } from '@vue-flow/core'
-import { nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
+import type { GraphResponseAddEdge, Task } from 'taskview-api'
 import { useGraphStore } from '@/stores/graph.store'
 import type { TaskItem } from '@/types/tasks.types'
 import type { GraphDirection } from '@/types/graph.types'
@@ -103,6 +109,9 @@ import { estimateNodeSize, layoutCenter, placeNodeInFreeSpot, useLayout } from '
 import { provideGraphViewportCenter } from './composables/useGraphViewportCenter'
 import TaskNode from './TaskNode.vue'
 
+const props = defineProps<{ inboxTasks?: Task[]; inboxEdges?: GraphResponseAddEdge[] }>()
+const emit = defineEmits<{ toggle: [task: Task] }>()
+const isInbox = computed(() => props.inboxTasks !== undefined)
 const listIds = defineModel<number[]>('listIds', { default: () => [] })
 const assigneeIds = defineModel<number[]>('assigneeIds', { default: () => [] })
 const sprintId = defineModel<number | null>('sprintId', { default: null })
@@ -162,6 +171,8 @@ const store = useGraphStore()
 const { direction: layoutDirection } = storeToRefs(store)
 const { t } = useI18n()
 const { canManageGraph, canViewGraph } = useGoalPermissions()
+const canShowGraph = computed(() => isInbox.value || canViewGraph.value)
+const canEditGraph = computed(() => !isInbox.value && canManageGraph.value)
 
 const layoutReady = ref(false)
 // A center asked for before the pane was ready, applied once it is
@@ -191,7 +202,7 @@ const selectedEdge = ref<Edge | null>(null)
 watch(
   projectId,
   (id) => {
-    if (!id) return
+    if (isInbox.value || id <= 0) return
     layoutReady.value = false
     store.fetchAllTasksAndLists(id).then(() => {
       applyFilters()
@@ -201,6 +212,7 @@ watch(
 )
 
 onNodeDragStop((params) => {
+  if (isInbox.value) return
   store.updateTaskPosition({
     nodeGraphPosition: { x: params.node.position.x, y: params.node.position.y },
     id: +params.node.id,
@@ -208,6 +220,7 @@ onNodeDragStop((params) => {
 })
 
 onConnect(async (params) => {
+  if (isInbox.value) return
   if (currentSession.value != null) {
     successfulSession.value = currentSession.value
   }
@@ -227,6 +240,7 @@ function setAnimatedEdge(id: string | null) {
 }
 
 onEdgesChange((params) => {
+  if (isInbox.value) return
   params.forEach((param) => {
     if (param.type === 'select' && !param.selected) {
       selectedEdge.value = null
@@ -331,6 +345,24 @@ const layoutGraph = async (direction: GraphDirection) => {
     layoutReady.value = true
   })
 }
+
+watch([() => props.inboxTasks, () => props.inboxEdges], ([tasks, edges]) => {
+  if (!tasks) return
+  store.goalId = null
+  store.allNodes = tasks.map((task) => ({
+    id: String(task.id),
+    data: { task, label: `${task.description} == ${task.id}` },
+    position: task.nodeGraphPosition ?? { x: 0, y: 0 },
+    type: 'task',
+    style: { resize: 'none' as const },
+  }))
+  store.allEdges = (edges ?? []).map((edge) => ({
+    id: String(edge.id),
+    source: String(edge.fromTaskId),
+    target: String(edge.toTaskId),
+  }))
+  applyFilters()
+}, { immediate: true })
 </script>
 
 <style>
